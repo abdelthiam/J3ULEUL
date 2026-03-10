@@ -1,0 +1,40 @@
+{
+  "name": "jelel-api",
+  "version": "1.0.0",
+  "description": "JËLËL - Backend API for social commerce",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "db:migrate": "node src/database/migrate.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@fastify/cors": "^9.0.1",
+    "@fastify/helmet": "^11.1.1",
+    "@fastify/jwt": "^8.0.1",
+    "@fastify/multipart": "^8.3.0",
+    "@fastify/postgres": "^1.2.0",
+    "@fastify/rate-limit": "^9.1.0",
+    "@fastify/websocket": "^8.3.1",
+    "@aws-sdk/client-s3": "^3.600.0",
+    "@aws-sdk/s3-request-presigner": "^3.600.0",
+    "axios": "^1.7.2",
+    "bcrypt": "^5.1.1",
+    "bullmq": "^5.7.10",
+    "dotenv": "^16.4.5",
+    "eventemitter3": "^5.0.1",
+    "fastify": "^4.28.1",
+    "pino-pretty": "^11.2.1",
+    "redis": "^4.6.15",
+    "tiktok-live-connector": "^1.3.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.9"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

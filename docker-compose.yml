@@ -1,0 +1,115 @@
+version: '3.9'
+
+services:
+  # ── API Backend ──────────────────────────────────────────
+  api:
+    build: ./backend
+    container_name: jelel-api
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://jelel:${POSTGRES_PASSWORD}@postgres:5432/jelel
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      API_URL: https://api.jelel.sn
+      ALLOWED_ORIGINS: https://app.jelel.sn,https://pay.jelel.sn
+      AWS_REGION: ${AWS_REGION}
+      AWS_BUCKET_NAME: ${AWS_BUCKET_NAME}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      WAVE_API_KEY: ${WAVE_API_KEY}
+      WAVE_WEBHOOK_SECRET: ${WAVE_WEBHOOK_SECRET}
+      ORANGE_API_KEY: ${ORANGE_API_KEY}
+      ORANGE_MERCHANT_KEY: ${ORANGE_MERCHANT_KEY}
+      FREE_API_KEY: ${FREE_API_KEY}
+      FREE_CLIENT_ID: ${FREE_CLIENT_ID}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - jelel-net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── Payment Page ─────────────────────────────────────────
+  payment-page:
+    build: ./payment-page
+    container_name: jelel-pay
+    restart: unless-stopped
+    ports:
+      - "3001:80"
+    networks:
+      - jelel-net
+
+  # ── PostgreSQL ───────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: jelel-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: jelel
+      POSTGRES_USER: jelel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./backend/src/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+    ports:
+      - "5432:5432"
+    networks:
+      - jelel-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jelel"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis ─────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: jelel-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - jelel-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Nginx Reverse Proxy ───────────────────────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: jelel-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infrastructure/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infrastructure/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - api
+      - payment-page
+    networks:
+      - jelel-net
+
+volumes:
+  postgres-data:
+  redis-data:
+
+networks:
+  jelel-net:
+    driver: bridge
